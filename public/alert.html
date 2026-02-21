@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS Emergency Alert</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="emergency-mode">
+    <div class="emergency-container">
+        <header class="emergency-header">
+            <h1>🚨 SOS EMERGENCY ACTIVATED</h1>
+            <div class="pulse-animation"></div>
+        </header>
+
+        <main>
+            <div class="live-location-card">
+                <h2>📍 Live Location</h2>
+                <div id="locationCoordinates" class="coordinates">
+                    Getting location...
+                </div>
+                <div id="mapPreview" class="map-preview">
+                    <!-- Map will be loaded here -->
+                </div>
+                <div id="timestamp" class="timestamp"></div>
+            </div>
+
+            <div class="status-grid">
+                <div class="status-item" id="locationStatus">
+                    <div class="status-icon">⏳</div>
+                    <div class="status-text">Getting location...</div>
+                </div>
+                <div class="status-item" id="contactsStatus">
+                    <div class="status-icon">⏳</div>
+                    <div class="status-text">Notifying contacts...</div>
+                </div>
+                <div class="status-item" id="policeStatus">
+                    <div class="status-icon">⏳</div>
+                    <div class="status-text">Notifying authorities...</div>
+                </div>
+            </div>
+
+            <div class="mock-notice">
+                ⚠️ <strong>Demo Mode:</strong> SMS/calls are mocked. Check server terminal for simulated alert logs.
+            </div>
+
+            <div class="emergency-actions">
+                <button id="cancelSOS" class="cancel-btn">Cancel SOS</button>
+                <button id="refreshLocation" class="secondary-btn">↻ Update Location</button>
+            </div>
+
+            <div id="pinVerification" class="pin-modal hidden">
+                <div class="pin-content">
+                    <h3>Enter PIN to Cancel</h3>
+                    <p class="pin-hint">Default PIN: <strong>1234</strong></p>
+                    <input type="password" id="pinInput" maxlength="4" pattern="\d*" placeholder="Enter 4-digit PIN">
+                    <div class="pin-actions">
+                        <button id="verifyPin" class="primary-btn">Verify</button>
+                        <button id="closePin" class="secondary-btn">Close</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/location-tracker.js"></script>
+    <script src="js/alert-page.js"></script>
+</body>
+</html>

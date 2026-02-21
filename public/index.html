@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safety Shield - Women Safety App</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ Safety Shield</h1>
+            <p>Press CTRL key three times quickly for emergency SOS</p>
+        </header>
+
+        <main>
+            <div class="status-card">
+                <h2>SOS Status</h2>
+                <div id="sosStatus" class="status-indicator">Monitoring</div>
+            </div>
+
+            <div class="emergency-contacts">
+                <h2>Emergency Contacts</h2>
+                <div class="contact-list">
+                    <div class="contact-item">
+                        <span class="contact-name">Father</span>
+                        <span class="contact-phone">+918190814606</span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="contact-name">Brother</span>
+                        <span class="contact-phone">+918190814606</span>
+                    </div>
+                </div>
+                <button id="editContacts" class="secondary-btn">Edit Contacts</button>
+            </div>
+
+            <div class="instructions">
+                <h3>How to trigger SOS:</h3>
+                <p>Press the CTRL key <strong>three times within 2 seconds</strong></p>
+                <div class="demo-area" id="ctrlDemo">
+                    <span class="key">CTRL</span>
+                    <span class="plus">+</span>
+                    <span class="key">CTRL</span>
+                    <span class="plus">+</span>
+                    <span class="key">CTRL</span>
+                </div>
+                <div class="press-counter">
+                    <span id="pressCount">0</span> / 3 presses
+                </div>
+            </div>
+
+            <div class="mock-notice">
+                ⚠️ <strong>Demo Mode:</strong> Twilio SMS/calls are mocked. All alerts will be logged to the server console instead of being sent.
+            </div>
+        </main>
+
+        <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <script src="js/sos-detector.js"></script>
+</body>
+</html>
