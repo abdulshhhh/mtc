@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ta" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#004D40" />
+  <meta name="description" content="NammaVandi — Tamil Nadu MTC Commuter App. Login with your phone number using voice." />
+
+  <title>NammaVandi — Login</title>
+
+  <!-- Preconnect for Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <!--
+    Font strategy:
+    • Poppins — modern Latin UI
+    • Noto Sans Tamil — Tamil script support
+    Both loaded at weight 400 + 500 + 600 + 700
+  -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN2GqaE=" crossorigin=""></script>
+
+  <!-- PWA manifest (add manifest.json to enable installability) -->
+  <!-- <link rel="manifest" href="manifest.json" /> -->
+</head>
+
+<body>
+
+  <!--
+    ═══════════════════════════════════════════════════════════
+    ARIA LIVE REGION — Screen reader announcements
+    (visually hidden — speaks voice state changes aloud)
+    ═══════════════════════════════════════════════════════════
+  -->
+  <div
+    id="aria-live"
+    class="visually-hidden"
+    aria-live="assertive"
+    aria-atomic="true"
+    role="status"
+  ></div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       APP WRAPPER
+  ═══════════════════════════════════════════════════════════ -->
+  <div id="app" role="main">
+
+    <!-- ══════════════════════════════════════════════════
+         APP HEADER — logo + brand (shared across screens)
+    ══════════════════════════════════════════════════════ -->
+    <header class="app-header" aria-label="NammaVandi App">
+
+      <!-- Logo badge — bus icon -->
+      <div class="logo-ring" role="img" aria-label="NammaVandi Logo">
+        <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <!-- Bus body -->
+          <rect x="6" y="14" width="36" height="22" rx="4" stroke-width="2"/>
+          <!-- Windshield -->
+          <rect x="10" y="18" width="28" height="8" rx="2" stroke-width="1.6"/>
+          <!-- Wheel left -->
+          <circle cx="14" cy="38" r="4" stroke-width="2"/>
+          <!-- Wheel right -->
+          <circle cx="34" cy="38" r="4" stroke-width="2"/>
+          <!-- Door -->
+          <rect x="20" y="24" width="8" height="10" rx="1.5" stroke-width="1.5"/>
+          <!-- Antenna -->
+          <line x1="24" y1="14" x2="24" y2="8" stroke-width="2"/>
+          <circle cx="24" cy="6.5" r="2" stroke-width="1.5"/>
+        </svg>
+      </div>
+
+      <h1 class="app-name">
+        Namma<span>Vandi</span>
+      </h1>
+      <p class="app-tagline" data-i18n="tagline">Tamil Nadu Smart Mobility</p>
+
+      <!-- Language toggle — persists via localStorage -->
+      <div class="lang-toggle-wrap">
+        <button id="lang-toggle-btn" type="button" aria-label="Switch language">தமிழ்</button>
+      </div>
+    </header>
+    <!-- /app-header -->
+
+
+    <!-- ══════════════════════════════════════════════════
+         SCREEN 1 — PHONE AUTH (Voice-first login)
+    ══════════════════════════════════════════════════════ -->
+    <section
+      id="screen-phone"
+      class="screen active"
+      aria-labelledby="phone-screen-title"
+      role="region"
+    >
+
+      <!-- Welcome glass card -->
+      <div class="glass-card" role="form" aria-label="Phone Number Login">
+
+        <div>
+          <h2 class="card-title" id="phone-screen-title" data-i18n="phone_welcome">
+            வணக்கம்! Welcome 👋
+          </h2>
+          <p class="card-subtitle" data-i18n="phone_subtitle">
+            Enter or speak your mobile number to continue.
+          </p>
+        </div>
+
+        <!-- ── MIC SECTION (Primary interaction) ── -->
+        <section class="mic-section" aria-label="Voice Input">
+
+          <p class="mic-helper-text" id="mic-helper" data-i18n="mic_helper">
+            📣 Tap the mic and say your phone number
+          </p>
+
+          <!-- Outer ring holds pulse rings + the mic button -->
+          <div class="mic-outer-ring">
+            <div class="mic-pulse-ring" aria-hidden="true"></div>
+
+            <button
+              id="mic-btn"
+              class="mic-btn"
+              type="button"
+              aria-label="Start voice input — tap and say your phone number"
+              aria-pressed="false"
+              title="Tap and speak your phone number"
+            >
+              <!--
+                Mic icon — two states managed via CSS filter / JS class
+                Default: mic icon
+              -->
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+                <line x1="8"  y1="22" x2="16" y2="22"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Animated waveform — visible only while listening -->
+          <div
+            id="waveform"
+            class="waveform"
+            aria-hidden="true"
+            role="presentation"
+          >
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+          </div>
+
+          <span
+            id="mic-status"
+            class="mic-status-label"
+            aria-live="polite"
+            data-i18n="mic_tap"
+          >Tap to speak</span>
+
+        </section>
+        <!-- /mic-section -->
+
+        <!-- ── DIVIDER ── -->
+        <div class="divider" role="separator">
+          <span class="divider-label" data-i18n="or_type">or type manually</span>
+        </div>
+
+        <!-- ── PHONE INPUT ── -->
+        <div class="input-group">
+          <label class="input-label" for="phone-input" data-i18n="phone_label">
+            Mobile Number
+          </label>
+
+          <div class="phone-input-row">
+            <span class="phone-prefix" aria-label="Country code India">+91</span>
+
+            <input
+              type="tel"
+              id="phone-input"
+              class="phone-input"
+              inputmode="numeric"
+              pattern="[6-9][0-9]{9}"
+              maxlength="10"
+              placeholder="98765 43210"
+              autocomplete="tel-national"
+              aria-label="10-digit mobile number"
+              aria-describedby="mic-helper"
+              aria-required="true"
+            />
+
+            <!-- Clear button — appears when input has value -->
+            <button
+              id="clear-btn"
+              class="clear-btn"
+              type="button"
+              aria-label="Clear phone number"
+              tabindex="-1"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="9"/>
+                <line x1="9"  y1="9"  x2="15" y2="15"/>
+                <line x1="15" y1="9"  x2="9"  y2="15"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <!-- /input-group -->
+
+        <!-- Error message -->
+        <div id="phone-error" class="msg-error" role="alert" aria-live="assertive"></div>
+
+        <!-- Send OTP CTA -->
+        <button
+          id="send-otp-btn"
+          class="btn btn-primary"
+          type="button"
+          disabled
+          aria-label="Send OTP to your mobile number"
+        >
+          <span class="btn-label" data-i18n="send_otp">Get OTP</span>
+          <div class="spinner" aria-hidden="true"></div>
+        </button>
+
+        <!-- Trust badge -->
+        <div class="trust-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>
+          </svg>
+          <span data-i18n="trust_badge">Government of Tamil Nadu — Secure Login</span>
+        </div>
+
+        <!-- Demo shortcut — skip auth and go straight to the map -->
+        <button
+          id="demo-map-btn"
+          class="skip-link"
+          type="button"
+          style="margin-top:4px;font-size:0.76rem;"
+        >🗺️ Demo: Skip to Map</button>
+
+        <!-- Step indicator for auth screens -->
+        <div class="stepper" aria-hidden="true">
+          <div class="step-dot active" id="step-1"></div>
+          <div class="step-line" id="step-line-1"></div>
+          <div class="step-dot" id="step-2"></div>
+          <div class="step-line" id="step-line-2"></div>
+          <div class="step-dot" id="step-3"></div>
+          <div class="step-line" id="step-line-3"></div>
+          <div class="step-dot" id="step-4"></div>
+          <div class="step-line" id="step-line-4"></div>
+          <div class="step-dot" id="step-5"></div>
+        </div>
+
+      </div>
+      <!-- /glass-card -->
+
+    </section>
+    <!-- /screen-phone -->
+
+
+    <!-- ══════════════════════════════════════════════════
+         SCREEN 2 — OTP VERIFICATION
+    ══════════════════════════════════════════════════════ -->
+    <section
+      id="screen-otp"
+      class="screen"
+      aria-labelledby="otp-screen-title"
+      role="region"
+    >
+
+      <!-- Back button -->
+      <button
+        id="back-btn"
+        class="back-nav"
+        type="button"
+        aria-label="Go back to phone number entry"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        <span data-i18n="change_number">Change Number</span>
+      </button>
+
+      <!-- OTP card -->
+      <div class="glass-card" role="form" aria-label="OTP Verification">
+
+        <div>
+          <h2 class="card-title" id="otp-screen-title">
+            Verify OTP
+          </h2>
+          <p class="card-subtitle">
+            We sent a 6-digit code to<br />
+            <span class="otp-target-info">
+              <span class="number-display" id="otp-target-phone" aria-live="polite">
+                <!-- Populated dynamically -->
+              </span>
+            </span>
+          </p>
+        </div>
+
+        <!--
+          6-digit OTP boxes
+          UX: Large targets, auto-focus, auto-advance, paste support.
+          Elderly users benefit from the large size and clear visual feedback.
+        -->
+        <fieldset aria-label="Enter 6-digit OTP" style="border:none;padding:0">
+          <legend class="visually-hidden">Enter the 6-digit OTP you received</legend>
+          <div class="otp-boxes" role="group">
+            <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" aria-label="OTP digit 1" />
+            <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="OTP digit 2" />
+            <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="OTP digit 3" />
+            <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="OTP digit 4" />
+            <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="OTP digit 5" />
+            <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="OTP digit 6" />
+          </div>
+        </fieldset>
+
+        <!-- Error message -->
+        <div id="otp-error" class="msg-error" role="alert" aria-live="assertive"></div>
+
+        <!-- Resend row -->
+        <div class="resend-row">
+          <span id="resend-timer" class="resend-timer-text" aria-live="polite"></span>
+          <button
+            id="resend-link"
+            class="resend-link"
+            type="button"
+            disabled
+            aria-label="Resend OTP to your mobile number"
+          >
+            Resend OTP
+          </button>
+        </div>
+
+        <!-- Verify button -->
+        <button
+          id="verify-otp-btn"
+          class="btn btn-primary"
+          type="button"
+          disabled
+          aria-label="Verify OTP and login"
+        >
+          <span class="btn-label" data-i18n="verify_login">Verify &amp; Login</span>
+          <div class="spinner" aria-hidden="true"></div>
+        </button>
+
+        <!-- Info note -->
+        <p class="msg-info show" style="font-size:0.78rem;text-align:center;" data-i18n="demo_hint">
+          🔒 Demo mode — Use OTP 123456
+        </p>
+
+        <!-- Trust badge -->
+        <div class="trust-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>
+          </svg>
+          <span>Government of Tamil Nadu — Secure Login</span>
+        </div>
+
+      </div>
+      <!-- /glass-card -->
+
+    </section>
+    <!-- /screen-otp -->
+
+
+    <!-- ══════════════════════════════════════════════════
+         SCREEN 3 — USER DETAILS SETUP
+    ══════════════════════════════════════════════════════ -->
+    <section
+      id="screen-details"
+      class="screen"
+      aria-labelledby="details-screen-title"
+      role="region"
+    >
+
+      <button class="back-nav" id="details-back-btn" type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="15 18 9 12 15 6"/></svg>
+        <span data-i18n="change_number">Back</span>
+      </button>
+
+      <div class="glass-card">
+
+        <div>
+          <h2 class="card-title" id="details-screen-title" data-i18n="details_title">Your Details</h2>
+          <p class="card-subtitle" data-i18n="details_subtitle">Help us personalise your journey.</p>
+        </div>
+
+        <!-- Step dots -->
+        <div class="stepper" aria-hidden="true">
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot active"></div><div class="step-line"></div>
+          <div class="step-dot"></div><div class="step-line"></div>
+          <div class="step-dot"></div>
+        </div>
+
+        <!-- First + Last Name row -->
+        <div class="fields-row-2">
+          <!-- First Name -->
+          <div class="field-row">
+            <label class="field-label" for="first-name-input" data-i18n="first_name_label">First Name</label>
+            <div class="input-with-mic" id="first-name-wrap">
+              <input type="text" id="first-name-input" class="glass-input"
+                data-i18n-placeholder="first_name_ph"
+                placeholder="e.g. Arjun"
+                autocomplete="given-name"
+                aria-label="First Name"
+                aria-required="true"
+                maxlength="40"
+              />
+              <button class="field-mic-btn" type="button" data-field="first-name" aria-label="Voice input for first name">
+                <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+              </button>
+            </div>
+            <div class="voice-field-status" id="first-name-voice-status"></div>
+          </div>
+
+          <!-- Last Name -->
+          <div class="field-row">
+            <label class="field-label" for="last-name-input" data-i18n="last_name_label">Last Name</label>
+            <div class="input-with-mic" id="last-name-wrap">
+              <input type="text" id="last-name-input" class="glass-input"
+                data-i18n-placeholder="last_name_ph"
+                placeholder="e.g. Kumar"
+                autocomplete="family-name"
+                aria-label="Last Name"
+                aria-required="true"
+                maxlength="40"
+              />
+              <button class="field-mic-btn" type="button" data-field="last-name" aria-label="Voice input for last name">
+                <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+              </button>
+            </div>
+            <div class="voice-field-status" id="last-name-voice-status"></div>
+          </div>
+        </div>
+
+        <!-- Age -->
+        <div class="field-row">
+          <label class="field-label" for="age-input" data-i18n="age_label">Age</label>
+          <div class="age-input-wrap">
+            <input type="number" id="age-input" class="glass-input"
+              data-i18n-placeholder="age_ph"
+              placeholder="e.g. 35"
+              inputmode="numeric"
+              min="1" max="120"
+              aria-label="Age"
+              aria-required="true"
+            />
+          </div>
+        </div>
+
+        <!-- Gender -->
+        <div class="field-row">
+          <span class="field-label" data-i18n="gender_label">Gender</span>
+          <div class="gender-grid" role="group" aria-label="Select Gender" id="gender-grid">
+            <button class="gender-card" type="button" data-value="male" aria-pressed="false">
+              <span class="gender-icon">👨</span>
+              <span class="gender-label" data-i18n="gender_male">Male</span>
+            </button>
+            <button class="gender-card" type="button" data-value="female" aria-pressed="false">
+              <span class="gender-icon">👩</span>
+              <span class="gender-label" data-i18n="gender_female">Female</span>
+            </button>
+            <button class="gender-card" type="button" data-value="other" aria-pressed="false">
+              <span class="gender-icon">🧑</span>
+              <span class="gender-label" data-i18n="gender_other">Other</span>
+            </button>
+            <button class="gender-card" type="button" data-value="pnts" aria-pressed="false">
+              <span class="gender-icon">🤐</span>
+              <span class="gender-label" data-i18n="gender_pnts">Prefer not to say</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Error -->
+        <div id="details-error" class="msg-error" role="alert" aria-live="assertive"></div>
+
+        <!-- CTA -->
+        <button id="details-next-btn" class="btn btn-primary" type="button">
+          <span class="btn-label" data-i18n="details_next">Continue</span>
+          <div class="spinner" aria-hidden="true"></div>
+        </button>
+
+        <div class="trust-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+          <span data-i18n="trust_badge">Government of Tamil Nadu — Secure Login</span>
+        </div>
+      </div>
+    </section>
+    <!-- /screen-details -->
+
+
+    <!-- ══════════════════════════════════════════════════
+         SCREEN 4 — BLOOD GROUP SELECTION
+    ══════════════════════════════════════════════════════ -->
+    <section
+      id="screen-blood"
+      class="screen"
+      aria-labelledby="blood-screen-title"
+      role="region"
+    >
+      <button class="back-nav" id="blood-back-btn" type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="15 18 9 12 15 6"/></svg>
+        <span data-i18n="change_number">Back</span>
+      </button>
+
+      <div class="glass-card">
+
+        <div>
+          <h2 class="card-title" id="blood-screen-title" data-i18n="blood_title">Blood Group</h2>
+          <p class="card-subtitle" data-i18n="blood_subtitle">Your blood group helps us in emergencies.</p>
+        </div>
+
+        <!-- Step dots -->
+        <div class="stepper" aria-hidden="true">
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot active"></div><div class="step-line"></div>
+          <div class="step-dot"></div>
+        </div>
+
+        <p class="blood-helper-text" data-i18n="blood_hint">Select your blood group</p>
+
+        <!-- 8 blood group chips -->
+        <div class="blood-group-grid" role="group" aria-label="Blood Group" id="blood-grid">
+          <button class="blood-chip positive" type="button" data-value="A+"  aria-pressed="false">A+</button>
+          <button class="blood-chip negative" type="button" data-value="A-"  aria-pressed="false">A−</button>
+          <button class="blood-chip positive" type="button" data-value="B+"  aria-pressed="false">B+</button>
+          <button class="blood-chip negative" type="button" data-value="B-"  aria-pressed="false">B−</button>
+          <button class="blood-chip positive" type="button" data-value="AB+" aria-pressed="false">AB+</button>
+          <button class="blood-chip negative" type="button" data-value="AB-" aria-pressed="false">AB−</button>
+          <button class="blood-chip positive" type="button" data-value="O+"  aria-pressed="false">O+</button>
+          <button class="blood-chip negative" type="button" data-value="O-"  aria-pressed="false">O−</button>
+        </div>
+
+        <!-- Error -->
+        <div id="blood-error" class="msg-error" role="alert" aria-live="assertive"></div>
+
+        <!-- CTA -->
+        <button id="blood-next-btn" class="btn btn-primary" type="button">
+          <span class="btn-label" data-i18n="blood_next">Continue</span>
+          <div class="spinner" aria-hidden="true"></div>
+        </button>
+
+        <button id="blood-skip-btn" class="skip-link" type="button" data-i18n="blood_skip">
+          Skip for now
+        </button>
+
+        <div class="trust-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+          <span data-i18n="trust_badge">Government of Tamil Nadu — Secure Login</span>
+        </div>
+      </div>
+    </section>
+    <!-- /screen-blood -->
+
+
+    <!-- ══════════════════════════════════════════════════
+         SCREEN 5 — PROFILE CONFIRMATION
+    ══════════════════════════════════════════════════════ -->
+    <section
+      id="screen-profile"
+      class="screen"
+      aria-labelledby="profile-screen-title"
+      role="region"
+    >
+      <button class="back-nav" id="profile-back-btn" type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="15 18 9 12 15 6"/></svg>
+        <span data-i18n="change_number">Back</span>
+      </button>
+
+      <div class="glass-card">
+
+        <div>
+          <h2 class="card-title" id="profile-screen-title" data-i18n="profile_title">Profile Summary</h2>
+          <p class="card-subtitle" data-i18n="profile_subtitle">Review and confirm your details.</p>
+        </div>
+
+        <!-- Step dots: all done -->
+        <div class="stepper" aria-hidden="true">
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot done"></div><div class="step-line done"></div>
+          <div class="step-dot active"></div>
+        </div>
+
+        <!-- Profile summary rows -->
+        <div class="profile-summary">
+
+          <!-- Phone (non-editable) -->
+          <div class="profile-phone-row">
+            <div class="profile-phone-icon">
+              <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.39 19a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 3.09 4.11 2 2 0 0 1 5.07 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L9.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 23 17z"/></svg>
+            </div>
+            <span class="profile-phone-number" id="profile-phone-display">+91 — — — — —</span>
+          </div>
+
+          <!-- Name -->
+          <div class="profile-row">
+            <div class="profile-row-left">
+              <span class="profile-row-key" data-i18n="profile_name">Name</span>
+              <span class="profile-row-value" id="profile-name-display">—</span>
+            </div>
+            <button class="profile-edit-btn" type="button" data-goto="screen-details" data-i18n="profile_edit">Edit</button>
+          </div>
+
+          <!-- Age -->
+          <div class="profile-row">
+            <div class="profile-row-left">
+              <span class="profile-row-key" data-i18n="profile_age">Age</span>
+              <span class="profile-row-value" id="profile-age-display">—</span>
+            </div>
+            <button class="profile-edit-btn" type="button" data-goto="screen-details" data-i18n="profile_edit">Edit</button>
+          </div>
+
+          <!-- Gender -->
+          <div class="profile-row">
+            <div class="profile-row-left">
+              <span class="profile-row-key" data-i18n="profile_gender">Gender</span>
+              <span class="profile-row-value" id="profile-gender-display">—</span>
+            </div>
+            <button class="profile-edit-btn" type="button" data-goto="screen-details" data-i18n="profile_edit">Edit</button>
+          </div>
+
+          <!-- Blood Group -->
+          <div class="profile-row">
+            <div class="profile-row-left">
+              <span class="profile-row-key" data-i18n="profile_blood">Blood Group</span>
+              <span class="profile-row-value blood" id="profile-blood-display">—</span>
+            </div>
+            <button class="profile-edit-btn" type="button" data-goto="screen-blood" data-i18n="profile_edit">Edit</button>
+          </div>
+
+        </div>
+        <!-- /profile-summary -->
+
+        <!-- CTA -->
+        <button id="profile-finish-btn" class="btn btn-primary" type="button">
+          <span class="btn-label" data-i18n="profile_finish">Finish Setup</span>
+          <div class="spinner" aria-hidden="true"></div>
+        </button>
+
+        <div class="trust-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+          <span data-i18n="trust_badge">Government of Tamil Nadu — Secure Login</span>
+        </div>
+      </div>
+    </section>
+    <!-- /screen-profile -->
+
+
+
+    <!-- ══════════════════════════════════════════════════
+         SCREEN 6 — HOME MAP
+    ══════════════════════════════════════════════════════ -->
+    <section id="screen-home" class="screen screen-fullmap"
+             role="main" aria-label="Home Map">
+
+      <!-- Floating search bar ─── -->
+      <div class="map-search-bar" role="search" aria-label="Destination search">
+        <button id="search-voice-btn" class="search-voice-btn" type="button"
+                aria-label="Voice search destination">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="8"  y1="22" x2="16" y2="22"/>
+          </svg>
+        </button>
+        <input id="search-input" type="search" class="search-input"
+               placeholder="Where to? (e.g. Tambaram)"
+               autocomplete="off" aria-label="Enter destination" />
+        <button id="search-submit-btn" class="search-go-btn" type="button"
+                aria-label="Search routes" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+               fill="none" stroke="currentColor" stroke-width="2.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="5,12 19,12"/>
+            <polyline points="13,6 19,12 13,18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Map canvas ─── -->
+      <div id="home-map" class="fullmap" aria-label="Transit map" role="application"></div>
+
+      <!-- My-location FAB ─── -->
+      <button id="my-loc-btn" class="fab-my-loc" type="button" aria-label="Centre map on my location">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          <circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/>
+        </svg>
+      </button>
+
+      <!-- Nearby stops bottom sheet ─── -->
+      <div id="nearby-sheet" class="bottom-sheet" role="region"
+           aria-label="Nearby stops">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-top-row">
+          <h3 class="sheet-title">Nearby Stops</h3>
+          <span class="sheet-badge">5</span>
+        </div>
+        <div id="nearby-stops-list" class="nearby-list"
+             role="list" aria-label="List of nearest bus stops"></div>
+      </div>
+
+    </section>
+    <!-- /screen-home -->
+
+
+    <!-- ══════════════════════════════════════════════════
+         SCREEN 7 — ROUTE RESULTS
+    ══════════════════════════════════════════════════════ -->
+    <section id="screen-routes" class="screen screen-fullmap screen-routes"
+             role="main" aria-label="Route Options">
+
+      <!-- Sticky top bar -->
+      <div class="routes-header" role="banner">
+        <button id="back-to-home-btn" class="routes-back-btn" type="button"
+                aria-label="Back to map">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="19,12 5,12"/>
+            <polyline points="11,18 5,12 11,6"/>
+          </svg>
+        </button>
+        <div class="routes-header-text">
+          <span class="routes-from">📍 Current Location</span>
+          <span class="routes-to">→ <b id="routes-dest-label">Destination</b></span>
+        </div>
+      </div>
+
+      <!-- Scrollable results -->
+      <div class="routes-scroll">
+        <p class="routes-hint">Tap a card to track the bus live 🗺️</p>
+        <div id="route-cards-list" class="route-cards-list"
+             role="list" aria-label="Available routes"></div>
+        <div id="routes-empty" class="routes-empty" style="display:none"
+             role="status" aria-live="polite">
+          <span class="routes-empty-icon">🚌</span>
+          <p>No MTC routes found for this destination.<br/>Try another stop name.</p>
+        </div>
+      </div>
+
+    </section>
+    <!-- /screen-routes -->
+
+
+    <!-- ══════════════════════════════════════════════════
+         SCREEN 8 — LIVE TRACKING
+    ══════════════════════════════════════════════════════ -->
+    <section id="screen-live" class="screen screen-fullmap"
+             role="main" aria-label="Live Bus Tracking">
+
+      <!-- Map canvas -->
+      <div id="live-map" class="fullmap" aria-label="Live bus map" role="application"></div>
+
+      <!-- Top overlay bar -->
+      <div class="live-top-bar">
+        <button id="back-to-routes-btn" class="lt-back-btn" type="button"
+                aria-label="Back to route options">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="19,12 5,12"/>
+            <polyline points="11,18 5,12 11,6"/>
+          </svg>
+        </button>
+        <span id="live-bus-label" class="lt-bus-label">Bus 21G</span>
+        <span class="lt-live-badge" aria-label="Live tracking active">● LIVE</span>
+      </div>
+
+      <!-- Approaching toast (ARIA live) -->
+      <div id="bus-approaching-toast" class="approaching-toast hidden"
+           role="alert" aria-live="assertive">
+        🚌&nbsp; Bus is <strong>1 minute away</strong> — head to the stop now!
+      </div>
+
+      <!-- Bottom live panel -->
+      <div class="live-bottom-panel" id="live-panel">
+        <div class="live-panel-handle" aria-hidden="true"></div>
+
+        <!-- ETA + route info row -->
+        <div class="lt-info-row">
+          <div class="lt-eta-block">
+            <span class="lt-eta-label">Next bus in</span>
+            <span id="live-eta" class="lt-eta-value">4 min</span>
+          </div>
+          <div class="lt-route-block">
+            <span id="live-route-label" class="lt-route-lbl">Broadway → Tambaram</span>
+            <div class="lt-chips">
+              <span id="live-fare"  class="lt-chip lt-chip-fare">₹18</span>
+              <span id="live-crowd" class="lt-chip lt-chip-crowd">🟡 Medium</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming stops -->
+        <div class="lt-stops-wrap">
+          <p class="lt-stops-heading">Upcoming stops</p>
+          <div id="live-stops-list" class="lt-stops-list" role="list"></div>
+        </div>
+      </div>
+
+    </section>
+    <!-- /screen-live -->
+
+  </div>
+  <!-- /app -->
+
+
+  <!-- ══════════════════════════════════════════════════
+       SUCCESS OVERLAY
+       Shown after successful OTP verification.
+  ══════════════════════════════════════════════════════ -->
+  <div
+    id="success-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Login Successful"
+    aria-live="assertive"
+  >
+    <!-- Expanding ring animation behind the icon -->
+    <div class="success-ring-anim" aria-hidden="true"></div>
+
+    <!-- Animated checkmark icon -->
+    <div class="success-icon-wrap" aria-hidden="true">
+      <svg class="check-svg" viewBox="0 0 50 50">
+        <polyline class="check-path" points="10,26 20,36 40,16"/>
+      </svg>
+    </div>
+
+    <h2 class="success-title" id="success-title" data-i18n="success_title">Login Successful!</h2>
+    <p class="success-sub" id="success-sub" data-i18n="success_sub">
+      Welcome aboard NammaVandi. 🚌
+    </p>
+  </div>
+  <!-- /success-overlay -->
+
+  <!--
+    ══════════════════════════════════════════════════════
+    SCRIPTS — ES Modules
+    app.js is the entry point; it imports the others.
+    ══════════════════════════════════════════════════════
+  -->
+  <script src="js/speechParser.js"></script>
+  <script src="js/voiceHandler.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/transitData.js"></script>
+  <script src="js/mapCtrl.js"></script>
+  <script src="js/routeSearch.js"></script>
+  <script src="js/liveTrack.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
